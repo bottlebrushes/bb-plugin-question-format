@@ -48,6 +48,14 @@ describe("questionPromptMarkdown", () => {
     });
   });
 
+  it("tightens blank-separated bullets and drops a repeated question", () => {
+    const prompt = "Before the PR:\n\n• Tests: store_test.ts passes.\n\n• Rollout: flag first.\n\nShip it?\n\nShip it?";
+    expect(questionPromptMarkdown(prompt)).toEqual({
+      context: "Before the PR:\n\n- **Tests:** `store_test.ts` passes.\n- **Rollout:** flag first.",
+      ask: "Ship it?",
+    });
+  });
+
   it("leaves code, links, URLs and existing code spans alone", () => {
     const context = [
       "See [the plan](docs/plans/a_b.md) and https://example.com/x/y_z.md?q=a_b.",

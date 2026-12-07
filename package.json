@@ -1,21 +1,53 @@
 {
   "name": "bb-plugin-question-format",
   "version": "0.1.0",
+  "description": "Turns agents' run-on questions in bb into readable cards: bullet lists, bold labels, code chips, and the actual question set apart.",
+  "license": "MIT",
+  "author": "bottlebrushes",
+  "homepage": "https://github.com/bottlebrushes/bb-plugin-question-format#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bottlebrushes/bb-plugin-question-format.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bottlebrushes/bb-plugin-question-format/issues"
+  },
+  "keywords": [
+    "bb-plugin",
+    "questions",
+    "ask-user",
+    "markdown",
+    "formatting",
+    "readability"
+  ],
   "type": "module",
+  "scripts": {
+    "build": "bb plugin build .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
   "engines": {
     "bb": ">=0.49",
     "bbPluginSdk": ">=0.6.132"
   },
   "bb": {
     "name": "Question Format",
-    "description": "Readable question cards: an agent's question shows as formatted markdown with bullet lists, bold labels and code chips, and the question itself in bold below the explanation.",
+    "description": "Turns agents' run-on questions into readable cards: bullet lists, bold labels, code chips, and the actual question set apart.",
     "branding": {
-      "icon": "MessageCircleQuestion"
+      "icon": "./icon.svg"
     },
     "server": "./server.ts",
     "app": "./app.tsx",
     "skills": []
   },
+  "bbMarketplace": {
+    "category": "thread-content",
+    "screenshots": [
+      "./screenshots/formatted-question.png",
+      "./screenshots/without-plugin.png"
+    ]
+  },
+  "dependencies": null,
   "devDependencies": {
     "@get-bb/plugin-sdk": "0.6.132",
     "@types/better-sqlite3": "^7.6.13",
@@ -25,11 +57,5 @@
     "hono": "^4.13.23",
     "typescript": "^5.7.0",
     "vitest": "^4.0.0"
-  },
-  "description": "Formats the question text on bb question cards: bullet lists, bold labels, code for identifiers and paths, and the question itself set apart.",
-  "scripts": {
-    "build": "bb plugin build .",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
   }
 }

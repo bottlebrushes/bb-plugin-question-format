@@ -11,10 +11,11 @@ const BULLET_GLYPH_LINE = /^(\s*)[•·▪◦‣●]\s*/u;
 const LIST_ITEM_LINE = /^\s*(?:[-*+]|\d+[.)])\s+/u;
 const CODE_FENCE_LINE = /^\s*(?:```|~~~)/u;
 // snake_case and SCREAMING_SNAKE identifiers, with an optional requirement
-// suffix such as `.4-1`: `spec_plan_changed`, `INDUSTRY_SEARCH.4-1`. Query
-// strings, emails and URL paths are left alone.
+// suffix such as `.4-1` or a file extension: `spec_plan_changed`,
+// `INDUSTRY_SEARCH.4-1`, `session_store_test.ts`. Query strings, emails and
+// URL paths are left alone.
 const SNAKE_IDENTIFIER =
-  /(?<![\w`/.=&?#@:-])([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?:\.\d+(?:[-–]\d+)?)?)(?![\w`/@])/gu;
+  /(?<![\w`/.=&?#@:-])([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?:\.\d+(?:[-–]\d+)?|\.[A-Za-z][A-Za-z0-9]{0,7})?)(?![\w`/@])/gu;
 // Relative file paths with an extension: `docs/plans/x.md`. A URL's path
 // follows `/` or `:`, and a markdown link target follows `](`.
 const FILE_PATH =
@@ -39,7 +40,9 @@ export function questionPromptMarkdown(prompt: string): QuestionPromptMarkdown {
   const hasFence = markdown.split("\n").some((line) => CODE_FENCE_LINE.test(line));
   const blocks = markdown
     .split(/\n{2,}/u)
-    .map((block) => (hasFence ? block : boldLeadLabels(unwrapHardWraps(block))));
+    .map((block) => (hasFence ? block : boldLeadLabels(unwrapHardWraps(block))))
+    // bb's ACP bridge can append a question's title that the text already ends with.
+    .filter((block, index, all) => index === 0 || block.trim() !== all[index - 1]?.trim());
   const last = blocks.at(-1) ?? "";
   if (blocks.length > 1 && isAskBlock(last)) {
     return { context: blocks.slice(0, -1).join("\n\n"), ask: last };
@@ -78,22 +81,30 @@ function boldLeadLabels(block: string): string {
     .join("\n");
 }
 
-/** `•` lines become list items, and lists get blank lines around them. */
+/**
+ * `•` lines become list items, lists get blank lines around them, and blank
+ * lines between two items go, so the list stays tight.
+ */
 function separateLists(text: string): string {
   const out: string[] = [];
   let inFence = false;
   let previousKind: "list" | "text" | "blank" = "blank";
+  let lastContentKind: "list" | "text" | null = null;
   for (const raw of text.split("\n")) {
     if (CODE_FENCE_LINE.test(raw)) inFence = !inFence;
     const line = inFence ? raw : raw.replace(BULLET_GLYPH_LINE, "$1- ");
     const kind = line.trim() === "" ? "blank" : !inFence && LIST_ITEM_LINE.test(line) ? "list" : "text";
     // An indented line under a list item continues it.
     const continues: boolean = previousKind === "list" && kind === "text" && /^\s+/u.test(line);
+    if (kind === "list" && previousKind === "blank" && lastContentKind === "list") {
+      while (out.at(-1) === "") out.pop();
+    }
     if (kind !== "blank" && previousKind !== "blank" && kind !== previousKind && !continues) {
       out.push("");
     }
     out.push(line);
     previousKind = continues ? "list" : kind;
+    if (previousKind !== "blank") lastContentKind = previousKind;
   }
   return out.join("\n");
 }
